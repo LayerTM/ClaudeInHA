@@ -218,11 +218,11 @@ ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 
 # --- Home Assistant CLIs (static, arch-aware) ---
 # upstream: github-release home-assistant/cli
-ARG HA_CLI_VERSION=6.0.0
+ARG HA_CLI_VERSION=6.1.0
 # upstream: github-asset-sha256 home-assistant/cli ha_amd64
-ARG HA_CLI_SHA256_AMD64=faab39046723cb68d43e9d5c8ac5a2cf105f3ecb3f5c8a01c0999c2699c56489
+ARG HA_CLI_SHA256_AMD64=b270f4b994f2179a1090f14047cd48e7b5e58e825772f098fb9e05448f3992f7
 # upstream: github-asset-sha256 home-assistant/cli ha_aarch64
-ARG HA_CLI_SHA256_ARM64=514cd052627358d673842e6132d4d0fc88f246c1af767a895c2b529a153c0c59
+ARG HA_CLI_SHA256_ARM64=ced2ff7acaa83bb6eeca20c1350c63a0c4b1248cdfe3c59283165e90489bc891
 # upstream: github-release mikefarah/yq
 ARG YQ_VERSION=4.54.3
 # upstream: github-asset-sha256 mikefarah/yq yq_linux_amd64
