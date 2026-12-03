@@ -121,6 +121,10 @@ class PinError(Exception):
     """A pin that cannot be read, or an upstream that cannot be asked."""
 
 
+class NotFound(PinError):
+    """The upstream answered 404: the page does not exist (yet), which is an answer, not an outage."""
+
+
 def version_key(value: str) -> tuple[int, ...]:
     return tuple(int(part) for part in value.split("."))
 
@@ -176,6 +180,8 @@ def http_get(url: str, sleep=time.sleep) -> bytes:
                 return resp.read()
         except Exception as err:  # noqa: BLE001 — every failure is reported, none is swallowed
             backoff = next(waits, None)
+            if isinstance(err, urllib.error.HTTPError) and err.code == 404:
+                raise NotFound(f"could not read {url}: {err}") from err
             if backoff is None or not transient(err):
                 raise PinError(f"could not read {url}: {err}") from err
             sleep(retry_wait(err, backoff))
@@ -303,7 +309,11 @@ class Upstream:
             # the month's first hours may have no snapshot yet: look one month back
             for year, month in ((now.tm_year, now.tm_mon), (now.tm_year - (now.tm_mon == 1), now.tm_mon - 1 or 12)):
                 url = f"https://snapshot.debian.org/archive/{archive}/?year={year}&month={month}"
-                found = SNAPSHOT_LINK.findall(self.get(url).decode("utf-8", "replace"))
+                try:
+                    page = self.get(url)
+                except NotFound:  # a month with no snapshot yet has no listing page at all
+                    continue
+                found = SNAPSHOT_LINK.findall(page.decode("utf-8", "replace"))
                 if found:
                     break
             if not found:
