@@ -4,7 +4,8 @@
 
 ### Changed
 - Claude Code CLI 2.1.332 -> 2.1.335 ([changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)).
-- Home Assistant CLI 6.0.0 -> 6.1.0 ([release notes](https://github.com/home-assistant/cli/releases/tag/6.1.0)).
+- Home Assistant CLI 6.0.0 -> 6.1.1 ([release notes](https://github.com/home-assistant/cli/releases/tag/6.1.1)).
+- Debian packages come from the 2026-12-02 snapshot (was 2026-11-26).
 - Node.js 26.13.1 -> 26.14.0 ([release notes](https://github.com/nodejs/node/blob/main/doc/changelogs/CHANGELOG_V26.md#26.14.0)).
 - The console's terminal socket uses `ws` 8.23.1 (was 8.23.0): it rejects malformed `Sec-WebSocket-Version` and compression window-bits header values ([release notes](https://github.com/websockets/ws/releases/tag/8.23.1)).
 - The dashboard screenshot helper `ha-shot` uses `playwright-core` 1.65.2 (was 1.65.1; [release notes](https://github.com/microsoft/playwright/releases/tag/v1.65.2)).

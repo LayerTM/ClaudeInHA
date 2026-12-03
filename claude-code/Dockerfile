@@ -12,7 +12,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # SOURCE_DATE_EPOCH (passed by the build script, derived from it) makes pip write
 # hash-checked .pyc files and lets the exporter clamp file times.
 # upstream: debian-snapshot
-ARG DEBIAN_SNAPSHOT=20261126T142853Z
+ARG DEBIAN_SNAPSHOT=20261202T231410Z
 ARG SOURCE_DATE_EPOCH
 # npm writes no debug logs into layers; node keeps no compile cache in /tmp.
 ARG npm_config_logs_max=0
@@ -218,11 +218,11 @@ ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 
 # --- Home Assistant CLIs (static, arch-aware) ---
 # upstream: github-release home-assistant/cli
-ARG HA_CLI_VERSION=6.1.0
+ARG HA_CLI_VERSION=6.1.1
 # upstream: github-asset-sha256 home-assistant/cli ha_amd64
-ARG HA_CLI_SHA256_AMD64=b270f4b994f2179a1090f14047cd48e7b5e58e825772f098fb9e05448f3992f7
+ARG HA_CLI_SHA256_AMD64=15abe91b943025a0625e2d1cef3b38d04249e4d27dc00a315db3098c05f9533e
 # upstream: github-asset-sha256 home-assistant/cli ha_aarch64
-ARG HA_CLI_SHA256_ARM64=ced2ff7acaa83bb6eeca20c1350c63a0c4b1248cdfe3c59283165e90489bc891
+ARG HA_CLI_SHA256_ARM64=750115a682e84445573461e3c6b6291fbf7076afd762361ee94a4317f4024ce5
 # upstream: github-release mikefarah/yq
 ARG YQ_VERSION=4.54.3
 # upstream: github-asset-sha256 mikefarah/yq yq_linux_amd64
