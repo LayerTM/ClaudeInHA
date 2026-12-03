@@ -191,7 +191,8 @@ check("5xx, a network error, a timeout and a cut answer are retried with a growi
       (b"v", 4, [2, 5, 15]))
 check("a cut-off body is retried", fetch_with(http.client.IncompleteRead(b""), b"v"), (b"v", 2, [2]))
 result, calls, waits = fetch_with(status(404), b"v")
-check("a 404 fails at once", (type(result), calls, waits), (pins.PinError, 1, []))
+check("a 404 fails at once, as a PinError that says the page does not exist",
+      (type(result), isinstance(result, pins.PinError), calls, waits), (pins.NotFound, True, 1, []))
 check("the failure names the URL and the answer",
       "https://registry.example/pkg" in str(result) and "404" in str(result), True)
 result, calls, waits = fetch_with(*[status(429)] * 4)
@@ -451,6 +452,32 @@ code, _ = run(repo(SNAP_DOCKERFILE.replace(SNAP_OLD, "2026-11-01")), snapshots()
 check("a value that is not a snapshot timestamp is refused", code, 2)
 first = pins.Upstream(lambda url: snapshots()[url] if url in snapshots() else listing(), clock=lambda: epoch("20261101T120000Z"))
 check("early in a month the search looks back to the month before", first.snapshot() > "20261000", True)
+NOT_FOUND = pins.NotFound("could not read the listing: HTTP Error 404: Not Found")
+def fetch_table(table):
+    """A fake upstream: a URL not in the table is an unreachable host (PinError); a table value that is an exception is raised."""
+    def fetch(url):
+        if url not in table:
+            raise pins.PinError(f"could not read {url}: offline")
+        if isinstance(table[url], Exception):
+            raise table[url]
+        return table[url]
+    return fetch
+DEC_1ST = lambda: epoch("20261201T003400Z")
+both_archives_11 = {LISTING.format(a, 11): listing("20261119T023717Z", SNAP_NEW) for a in ("debian", "debian-security")}
+both_archives_12_404 = {LISTING.format(a, 12): NOT_FOUND for a in ("debian", "debian-security")}
+early = pins.Upstream(fetch_table(both_archives_11 | both_archives_12_404), clock=DEC_1ST)
+check("current month 404 and previous month with links -> the previous month is taken", early.snapshot(), SNAP_NEW)
+both_404 = {LISTING.format(a, m): NOT_FOUND for a in ("debian", "debian-security") for m in (11, 12)}
+try:
+    pins.Upstream(fetch_table(both_404), clock=DEC_1ST).snapshot()
+    check("404 for both months fails closed", "returned", "raised")
+except pins.PinError:
+    check("404 for both months fails closed", "raised", "raised")
+try:
+    pins.Upstream(fetch_table(both_archives_11), clock=DEC_1ST).snapshot()
+    check("an unreachable current month (not a 404) is not skipped", "returned", "raised")
+except pins.PinError as err:
+    check("an unreachable current month (not a 404) is not skipped", isinstance(err, pins.NotFound), False)
 check("the epoch of a snapshot is the UTC time it names", pins.snapshot_epoch("20261119T000000Z"), 1795046400)
 
 print("github asset checksums")
