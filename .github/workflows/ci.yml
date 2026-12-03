@@ -188,10 +188,11 @@ jobs:
   # that bumps the version and on any run that would cut it. A release therefore
   # never ships a pin that is behind, and an upstream that cannot be read fails it.
   #
-  # A pin behind its upstream fails a pull request. On main it does not fail the
-  # commit, which passed before the upstream published: the run records drift,
-  # the release waits for it, and pins-bump opens the pull request that moves
-  # the pins (pins_drift.py). An upstream that cannot be read fails everywhere.
+  # A pin behind its upstream fails no run: an upstream can publish seconds before
+  # a run starts, after the commit was checked. A pull request's run warns, and its
+  # merge waits for current pins; on main the run records drift, the release waits
+  # for it, and pins-bump opens the pull request that moves the pins
+  # (pins_drift.py). An upstream that cannot be read fails everywhere.
   pins:
     name: Upstream pins
     runs-on: ubuntu-latest
@@ -524,8 +525,10 @@ jobs:
         run: |
           python3 .github/scripts/addon_image.py login
           python3 .github/scripts/addon_image.py join-candidate "${ARCHES}" | tee -a "$GITHUB_OUTPUT"
+      # Also when a re-run meets the manifest its failed first attempt wrote: the
+      # script says attest only when the tag holds exactly this tree's own join.
       - name: Attest the manifest this run joined
-        if: steps.join.outputs.created == 'true'
+        if: steps.join.outputs.attest == 'true'
         uses: actions/attest@v4
         with:
           subject-name: ${{ steps.plan.outputs.image }}
