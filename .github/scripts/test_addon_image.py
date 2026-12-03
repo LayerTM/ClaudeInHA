@@ -241,6 +241,8 @@ class World:
         self.objects: dict[str, bytes] = {}
         self.tags: dict[str, str] = {}
         self.status: dict[str, int] = {}     # reference -> forced HTTP status
+        self.lag: dict[str, int] = {}        # tag -> reads that still miss it after it was written
+        self.lag_after_write = 0             # how many reads a freshly written tag is not yet visible to
         self.token_status = 200
         self.writes: list[list] = []
         self.gh_calls: list[list] = []
@@ -281,6 +283,9 @@ class World:
             return 200, {}, json.dumps({"tags": list(self.tags)}).encode()
         if reference in self.status:
             return self.status[reference], {}, b""
+        if self.lag.get(reference, 0) > 0:
+            self.lag[reference] -= 1
+            return 404, {}, b'{"errors":[{"code":"MANIFEST_UNKNOWN"}]}'
         digest = reference if reference.startswith("sha256:") else self.tags.get(reference)
         if digest is None or digest not in self.objects:
             return 404, {}, b'{"errors":[{"code":"MANIFEST_UNKNOWN"}]}'
@@ -329,10 +334,20 @@ class World:
             if len(sources) == 1:
                 self.tags[tag] = sources[0]
             else:
-                digest, body = _blob({"mediaType": "application/vnd.oci.image.index.v1+json",
-                                      "manifests": [{"digest": d, "platform": {}} for d in sources]})
+                # The shape imagetools writes (read from a real candidate join): one entry per
+                # source image, carrying its media type, digest, size and platform.
+                arch_of = {d: a for a, d in self.platform.items()}
+                entries = []
+                for d in sources:
+                    os_name, architecture = addon_image.PLATFORMS[arch_of[d]].split("/")
+                    entries.append({"mediaType": "application/vnd.docker.distribution.manifest.v2+json",
+                                    "digest": d, "size": len(self.objects[d]),
+                                    "platform": {"architecture": architecture, "os": os_name}})
+                digest, body = _blob({"schemaVersion": 2, "mediaType": "application/vnd.oci.image.index.v1+json",
+                                      "manifests": entries})
                 self.objects[digest] = body
                 self.tags[tag] = digest
+            self.lag[tag] = self.lag_after_write
         if argv[:2] == ["docker", "push"]:
             tag = argv[2].rsplit(":", 1)[1]
             arch = tag.rsplit("-", 1)[1]
@@ -585,8 +600,91 @@ code, out = quietly(addon_image.join_candidate, registry, VERSION, TREE, ["amd64
 check("the architectures are joined by digest", (code, w.writes[-1][6:]),
       (0, [f"{IMAGE}@{w.platform['amd64']}", f"{IMAGE}@{w.platform['aarch64']}"]))
 check("a joined manifest is new", "created=true" in out, True)
+check("a manifest this run joined is attested", "attest=true" in out, True)
+joined = w.tags[f"{VERSION}-rc.{TREE}"]
 code, out = quietly(addon_image.join_candidate, registry, VERSION, TREE, ["amd64", "aarch64"], w.run)
-check("an existing manifest is kept, and not attested again", (code, "created=false" in out, len(w.writes)), (0, True, 3))
+check("an existing manifest is kept: nothing is written again", (code, "created=false" in out, len(w.writes)), (0, True, 3))
+check("a re-run that finds this tree's own join attests it", (f"digest={joined}" in out, "attest=true" in out), (True, True))
+
+
+def join_world(lag=0):
+    world = World()
+    del world.tags[f"{VERSION}-rc.{TREE}"]
+    for arch in ("amd64", "aarch64"):
+        world.tags[f"{VERSION}-rc.{TREE}-{arch}"] = world.platform[arch]
+    world.lag_after_write = lag
+    return world
+
+
+def join(world, waits=None):
+    sleep = (waits.append if waits is not None else (lambda seconds: None))
+    return quietly(addon_image.join_candidate, world.registry_for(IMAGE), VERSION, TREE,
+                   ["amd64", "aarch64"], world.run, sleep)
+
+
+print("A join the registry does not show yet is read again, for a bounded time")
+w = join_world(lag=2)
+waits = []
+code, out = join(w, waits)
+check("a join that reads as absent at first is found when read again",
+      (code, "created=true" in out, "attest=true" in out, len(waits)), (0, True, True, 2))
+w = join_world(lag=1000)
+waits = []
+code, out = join(w, waits)
+check("a join that never shows fails, and says nothing to attest", (code, "attest=true" in out), (1, False))
+check("and the wait for it is bounded", 0 < sum(waits) <= 60, True)
+
+print("Only this tree's own join is attested by a run that did not write it")
+
+
+def foreign(world, index):
+    digest, body = _blob(index)
+    world.objects[digest] = body
+    world.tags[f"{VERSION}-rc.{TREE}"] = digest
+    return digest
+
+
+def entry(world, arch):
+    os_name, architecture = addon_image.PLATFORMS[arch].split("/")
+    return {"mediaType": "application/vnd.oci.image.manifest.v1+json", "digest": world.platform[arch],
+            "size": 1, "platform": {"os": os_name, "architecture": architecture}}
+
+
+INDEX = "application/vnd.oci.image.index.v1+json"
+w = join_world()
+foreign(w, {"schemaVersion": 2, "mediaType": INDEX, "manifests": [entry(w, "aarch64"), entry(w, "amd64")]})
+code, out = join(w)
+check("the shape imagetools writes, children in any order, is this tree's join",
+      (code, "attest=true" in out, len(w.writes)), (0, True, 0))
+for label, index in [
+    ("a manifest missing an architecture", lambda w: {"schemaVersion": 2, "mediaType": INDEX,
+                                                      "manifests": [entry(w, "amd64")]}),
+    ("a manifest with an image this tree did not push",
+     lambda w: {"schemaVersion": 2, "mediaType": INDEX,
+                "manifests": [entry(w, "amd64"), {**entry(w, "aarch64"), "digest": "sha256:" + "f" * 64}]}),
+    ("a manifest with an extra entry", lambda w: {"schemaVersion": 2, "mediaType": INDEX,
+                                                  "manifests": [entry(w, "amd64"), entry(w, "aarch64"),
+                                                                entry(w, "amd64")]}),
+    ("a manifest that carries more than the join", lambda w: {"schemaVersion": 2, "mediaType": INDEX,
+                                                             "annotations": {"x": "y"},
+                                                             "manifests": [entry(w, "amd64"), entry(w, "aarch64")]}),
+    ("an entry that carries more than the join", lambda w: {"schemaVersion": 2, "mediaType": INDEX,
+                                                           "manifests": [entry(w, "amd64"),
+                                                                         {**entry(w, "aarch64"), "urls": ["x"]}]}),
+    ("a single image on the candidate tag", lambda w: {"mediaType": "application/vnd.oci.image.manifest.v1+json",
+                                                       "config": {"digest": "sha256:" + "e" * 64}}),
+]:
+    w = join_world()
+    foreign(w, index(w))
+    code, out = join(w)
+    check(f"{label} is refused, and nothing is attested or written",
+          (code, "attest=true" in out, len(w.writes)), (1, False, 0))
+
+ci = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+attest_steps = [step for job in ci["jobs"].values() for step in job.get("steps", [])
+                if step.get("uses", "").startswith("actions/attest@") and "join" in str(step.get("with"))]
+check("the joined manifest is attested whenever the script says attest",
+      [step.get("if") for step in attest_steps], ["steps.join.outputs.attest == 'true'"])
 
 print("A release pull request's image is its own proven candidate")
 

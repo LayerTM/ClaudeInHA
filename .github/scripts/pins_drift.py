@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """What a pin behind its upstream means, and where it goes: a bump pull request.
 
-A pull request is the change that has to be right, so on a pull request (and on
-any branch other than main) a pin behind its upstream fails the "Upstream pins"
-check, exactly as `pins.py check` reports it. On main the same answer is news,
-not a defect of the commit: the upstream published a release after the commit
-passed. Turning main red for it only says "something upstream moved" in the
-colour that means "this commit is broken". So on main the drift is recorded,
-the run stays green, the release is held back (ci.yml's release job reads the
-`drift` output), and one pull request carries the bump.
+A pin behind its upstream is news, not a defect of the commit under test: an
+upstream can publish seconds before a run starts, after every check made before
+the push. Turning a run red for it only says "something upstream moved" in the
+colour that means "this commit is broken", so no ref fails for it. What keeps a
+stale pin from shipping is checked where it ships: the merge of a pull request
+asks for current pins of the tree that lands, and a release waits while main
+records drift. On main the drift is recorded (ci.yml's release job and the bump
+job read the `drift` output) and one pull request carries the bump. On any other
+ref the run carries a warning naming the pin, and records no drift: only main's
+drift opens the bump pull request.
 
 An upstream that could not be read is never drift: `pins.py check` exits 2 for
 it and that stays a failure everywhere, because a reading that did not happen
@@ -19,8 +21,8 @@ Commands:
       STATUS is the exit status of `pins.py check` and CHECK_OUTPUT the file
       holding what it printed. Writes `drift=true|false` to $GITHUB_OUTPUT and
       exits with the status the check must have here: 0 current; behind (exit
-      1 with the check's own "behind" lines) red on any ref but main, green
-      with drift=true on main; anything else, a crash included, red.
+      1 with the check's own "behind" lines) green, with drift=true on main and
+      a warning elsewhere; anything else, a crash included, red.
 
   open-pr
       On main, with drift recorded: runs `pins.py bump`, commits the result on
@@ -98,8 +100,12 @@ def verdict(status: int, report: str, ref: str) -> int:
         return 0
     out("drift", "false")
     if drift:
-        summary("**Upstream pins:** a pin is behind its upstream. Run `python3 .github/scripts/pins.py bump`.")
-        return 1
+        print("::warning title=Upstream pins::a pin is behind its upstream (listed in this job's log); "
+              "run `python3 .github/scripts/pins.py bump` before merging")
+        summary("**Upstream pins:** a pin is behind its upstream, published after this commit was checked. "
+                "This run is not failed for it; the merge waits for current pins. "
+                "Run `python3 .github/scripts/pins.py bump`.")
+        return 0
     summary(f"**Upstream pins:** the check did not produce a reading (exit {status}); "
             "an upstream that could not be read is not a pin behind it.")
     return status or 1

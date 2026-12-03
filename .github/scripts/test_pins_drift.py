@@ -110,9 +110,13 @@ def test_verdict() -> None:
             ("refs/heads/main", 2, "", 2, "false"),        # unreadable upstream: red on main too
             ("refs/heads/main", 1, CRASH, 1, "false"),     # a crash exits 1 too, and is not drift
             ("refs/pull/5/merge", 0, CURRENT, 0, "false"),
-            ("refs/pull/5/merge", 1, BEHIND, 1, "false"),  # drift on a pull request: red
+            # An upstream that published after the push is news on a pull request too: green,
+            # warned, and not drift (only main's drift opens the bump pull request). The merge
+            # gate and the release, which wait for current pins, keep a stale pin from shipping.
+            ("refs/pull/5/merge", 1, BEHIND, 0, "false"),
+            ("refs/pull/5/merge", 1, CRASH, 1, "false"),   # a crash is red on a pull request
             ("refs/pull/5/merge", 2, "", 2, "false"),
-            ("refs/heads/pins/bump", 1, BEHIND, 1, "false"),  # the bump branch itself is gated
+            ("refs/heads/pins/bump", 1, BEHIND, 0, "false"),
         ]):
             out = pathlib.Path(tmp) / f"out-{n}"
             step = pathlib.Path(tmp) / "summary.md"
@@ -122,6 +126,13 @@ def test_verdict() -> None:
                 got = pins_drift.verdict(status, report, ref)
             check(f"{name} exits {want_exit}", got == want_exit, f"got {got}")
             check(f"{name} drift={want_drift}", outputs(out).get("drift") == want_drift, str(outputs(out)))
+        # The pin behind on a pull request is not silent: the run carries a warning naming it.
+        printed = io.StringIO()
+        with env(GITHUB_OUTPUT=str(pathlib.Path(tmp) / "out-warn"), GITHUB_STEP_SUMMARY=str(pathlib.Path(tmp) / "s.md")), \
+                contextlib.redirect_stdout(printed):
+            pins_drift.verdict(1, BEHIND, "refs/pull/5/merge")
+        check("a pin behind on a pull request is a warning annotation",
+              "::warning" in printed.getvalue() and "pins.py bump" in printed.getvalue(), printed.getvalue())
 
 
 BOT = (pins_drift.BOT_NAME, pins_drift.BOT_EMAIL)

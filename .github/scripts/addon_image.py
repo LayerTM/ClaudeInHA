@@ -56,7 +56,9 @@ Commands:
   push-candidate <arch>     push the locally built `<candidate>-<arch>`; print
                             `digest=<platform manifest digest>`
   join-candidate <arches>   join the architectures (a JSON list) into the
-                            candidate manifest; print `created=` and `digest=`
+                            candidate manifest, or accept this tree's own join
+                            already there; print `created=`, `attest=true` and
+                            `digest=` (anything else on the tag is refused)
   promote <version> <tree> <digest>
                             publish `<image>:<version>` from a proven candidate
   login                     `docker login` for the image's registry with env
@@ -852,35 +854,75 @@ def push_candidate(registry: Registry, version: str, tree: str, arch: str, run: 
     return 0
 
 
-def join_candidate(registry: Registry, version: str, tree: str, arches: list, run: Run = _run) -> int:
-    """Join each architecture's candidate into one manifest; an existing one is kept as it is."""
+# How long a join waits for the registry to show the manifest it just wrote. A
+# registry may answer 404 for a tag for a moment after the write that created it;
+# failing on that read left a manifest no run would attest, so the read is retried.
+JOIN_READ_WAITS = (1, 2, 4, 8, 15)
+
+# Exactly what `docker buildx imagetools create` writes when it joins single images:
+# a manifest that carries anything more is not this tree's join.
+JOIN_INDEX_KEYS = {"schemaVersion", "mediaType", "manifests"}
+JOIN_ENTRY_KEYS = {"mediaType", "digest", "size", "platform"}
+
+
+def is_join_of(index: dict, sources: dict[str, str]) -> bool:
+    """Whether `index` is the join of `sources` (platform -> image digest) and nothing else."""
+    entries = index.get("manifests")
+    if index.get("mediaType") not in INDEX_TYPES or set(index) - JOIN_INDEX_KEYS or not isinstance(entries, list):
+        return False
+    if any(not isinstance(e, dict) or set(e) - JOIN_ENTRY_KEYS or set(e.get("platform") or {}) - {"os", "architecture"}
+           for e in entries):
+        return False
+    return len(entries) == len(sources) and {_platform(e): e.get("digest") for e in entries} == sources
+
+
+def join_candidate(registry: Registry, version: str, tree: str, arches: list, run: Run = _run,
+                   sleep: Callable[[float], None] = time.sleep) -> int:
+    """Join each architecture's candidate into one manifest, and say whether this run attests it.
+
+    The manifest is attested by the run that joins it. A run that meets the tag already
+    there (a re-run whose first attempt wrote it and then failed) attests it too, but
+    only when it is exactly the join of this tree's own architecture images: then it
+    is byte for byte what this run would have written. Anything else on the tag is
+    refused, and an existing tag is never written over.
+    """
     tag = candidate_tag(version, tree)
     ref = f"{registry.image}:{tag}"
-    state, text, _ = registry.manifest(tag)
-    if state == "present":
-        print(f"{ref} exists and is kept; it is attested only by the run that created it.", file=sys.stderr)
-        print("created=false")
-        print(f"digest={text}")
-        return 0
-    if state != "absent":
-        print(text, file=sys.stderr)
-        return 1
     try:
-        sources = [f"{registry.image}@{platform_digest(registry, f'{tag}-{a}', PLATFORMS[a])}" for a in arches]
+        sources = {PLATFORMS[a]: platform_digest(registry, f"{tag}-{a}", PLATFORMS[a]) for a in arches}
     except (Refused, KeyError) as error:
         print(f"cannot join {ref}: {error}", file=sys.stderr)
         return 1
-    if write(["docker", "buildx", "imagetools", "create", "--tag", ref, *sources],
-             ref, "candidate", version, tree, run=run) != 0:
-        return 1
-    state, digest, _ = registry.manifest(tag)
+    state, text, body = registry.manifest(tag)
+    created = state == "absent"
+    if created:
+        if write(["docker", "buildx", "imagetools", "create", "--tag", ref,
+                  *[f"{registry.image}@{d}" for d in sources.values()]],
+                 ref, "candidate", version, tree, run=run) != 0:
+            return 1
+        for wait in (*JOIN_READ_WAITS, None):
+            state, text, body = registry.manifest(tag)
+            if state != "absent" or wait is None:
+                break
+            print(f"{ref} does not show yet after the join; reading it again in {wait} s", file=sys.stderr)
+            sleep(wait)
     if state != "present":
-        print(f"{ref} reads as {state} after the join: {digest}", file=sys.stderr)
+        print(f"{ref} reads as {state}{' after the join' if created else ''}: {text}", file=sys.stderr)
         return 1
-    print("created=true")
-    print(f"digest={digest}")
+    try:
+        index = json.loads(body)
+    except ValueError:
+        index = {}
+    if not isinstance(index, dict) or not is_join_of(index, sources):
+        print(f"{ref} is {text}, which is not the join of this tree's images {sorted(sources.values())}; "
+              f"it is not attested and not written over", file=sys.stderr)
+        return 1
+    if not created:
+        print(f"{ref} exists and is this tree's own join; it is kept and attested by this run.", file=sys.stderr)
+    print(f"created={'true' if created else 'false'}")
+    print("attest=true")
+    print(f"digest={text}")
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
