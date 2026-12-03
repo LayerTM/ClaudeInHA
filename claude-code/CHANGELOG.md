@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- Claude Code CLI 2.1.332 -> 2.1.335 ([changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)).
+- Node.js 26.13.1 -> 26.14.0 ([release notes](https://github.com/nodejs/node/blob/main/doc/changelogs/CHANGELOG_V26.md#26.14.0)).
+
 ## [1.64.1] — 2026-11-27
 
 ### Fixed
