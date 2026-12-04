@@ -7,6 +7,7 @@
 
 ### Changed
 - With `warn`, the log and the notification for an unverified certificate no longer say a later version may refuse it. A certificate under `/ssl` may also be a single DER file.
+- Claude Code CLI 2.1.335 -> 2.1.336 ([changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)).
 
 Built on ha-agent-core 0.17.0 ([release notes](https://github.com/LayerTM/ha-agent-core/releases/tag/v0.17.0)).
 
