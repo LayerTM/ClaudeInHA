@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `core_certificate_check` option: `warn` (default) or `enforce`. `warn` keeps today's behaviour: a Home Assistant HTTPS certificate the app cannot verify is reported and the connection is still made (a certificate it cannot judge at all is refused in either mode). `enforce` refuses the connection unless the certificate is the one named by `core_certificate_sha256` (when set, the only one accepted), or, with no pin, a certificate under `/ssl` or one with a trusted public chain naming the same DNS names and IP addresses as a certificate under `/ssl`. A refused read ends with the new reason `core-certificate-refused` (chat health `last_reason` and the audit line), and a Home Assistant notification says how to trust the certificate. The default is not changed by an update. See [Troubleshooting](DOCS.md#troubleshooting).
+
+### Changed
+- With `warn`, the log and the notification for an unverified certificate no longer say a later version may refuse it. A certificate under `/ssl` may also be a single DER file.
+
+Built on ha-agent-core 0.17.0 ([release notes](https://github.com/LayerTM/ha-agent-core/releases/tag/v0.17.0)).
+
 ## [1.64.2] — 2026-12-03
 
 ### Changed

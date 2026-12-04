@@ -67,6 +67,7 @@ reconciled on every start. Entries you remove from `plugins` or `marketplaces` a
 | `api_key` / `oauth_token` | Authentication (see above). Stored encrypted by the Supervisor. |
 | `ha_token` | A Home Assistant Long-Lived Access Token (Profile → Security). Enables dashboard screenshots, `hass-cli`, `hass-mcp` — including its tools for reading **and editing** Lovelace dashboards — and WebSocket/REST access as you. Persists across updates. Optional. |
 | `core_certificate_sha256` | Optional. SHA-256 fingerprint of Home Assistant's HTTPS certificate, only for a certificate the app cannot verify and that is not in `/ssl` (see [Troubleshooting](#troubleshooting)). Empty by default |
+| `core_certificate_check` | `warn` (default) or `enforce`: what the app does with a Home Assistant HTTPS certificate it cannot verify. `warn` reports a certificate it cannot verify and still connects (a certificate it cannot judge at all is refused in either mode). `enforce` refuses the connection. The default does not change; `enforce` is yours to turn on (see [Troubleshooting](#troubleshooting)) |
 | `bypass_permissions` | Start Claude with `--dangerously-skip-permissions` (fully autonomous). |
 | `protect_secrets` | On by default. Claude can neither read nor change the files where Home Assistant keeps credentials. See [Security and privacy](#security-and-privacy) for the list and its limits. Takes effect at the next app start. |
 | `auto_update` | Update the CLI at every app start. Manual `update-claude` always works. |
@@ -288,6 +289,11 @@ A read whose Home Assistant token Home Assistant refuses (HTTP 401/403) ends as 
 degraded read with reason `ha-token-refused`: the text names the two causes — a
 revoked token, or a non-administrator's token while the MCP Server requires an
 administrator — and the fix for each.
+
+A read during which the app refused Home Assistant's certificate (only with
+`core_certificate_check: enforce`) ends as a degraded read with reason
+`core-certificate-refused`, never retried: the text says nothing was sent and how to
+trust the certificate.
 
 A confirmed action runs without a model: the app calls the Home Assistant
 action for each target itself and answers with `actions`, one entry per target
@@ -566,13 +572,26 @@ Everything that matters lives in `/data` and survives restarts and updates: logi
   `$HA_URL` always holds the right address — prefer it over a hardcoded one in scripts.
 - **"Home Assistant's certificate could not be verified"** — when Home Assistant serves HTTPS, the
   app's chat service checks the certificate it is shown. If it cannot verify it, it logs the
-  certificate's SHA-256 fingerprint and raises this notification; in this version it still connects,
-  a later version may refuse. After checking that the fingerprint is your certificate's
-  (`openssl x509 -noout -fingerprint -sha256 -in fullchain.pem`), trust it in one of two ways: keep
-  the certificate file under `/ssl`, or paste the fingerprint into `core_certificate_sha256` (set it
-  again when the certificate is renewed). Then restart the app. If the fingerprints differ, do not
-  pin it: something else is answering as Home Assistant. From 2026.11, Home Assistant ignores the
-  `ssl_*` keys of `http:` in `configuration.yaml`; turn HTTPS on in the Home Assistant UI.
+  certificate's SHA-256 fingerprint and raises this notification, and with the default
+  `core_certificate_check: warn` it still connects (a certificate it cannot judge at all is refused
+  in either mode). After checking that the fingerprint is your
+  certificate's (`openssl x509 -noout -fingerprint -sha256 -in fullchain.pem`), trust it in one of two
+  ways: keep the certificate file under `/ssl`, or paste the fingerprint into
+  `core_certificate_sha256` (set it again when the certificate is renewed). Then restart the app. If
+  the fingerprints differ, do not pin it: something else is answering as Home Assistant. From
+  2026.11, Home Assistant ignores the `ssl_*` keys of `http:` in `configuration.yaml`; turn HTTPS on
+  in the Home Assistant UI.
+- **Refusing an untrusted certificate (`core_certificate_check: enforce`)** — opt-in; the default
+  stays `warn` and is never changed for you. With `enforce`, the app refuses to connect to Home
+  Assistant over HTTPS unless the certificate is bound to your home: the one pinned by
+  `core_certificate_sha256` (when that option is set, it is the only certificate accepted);
+  otherwise a certificate kept under `/ssl`, or one with a trusted public chain naming exactly the
+  DNS names and IP addresses of a certificate under `/ssl`. A refused connection sends nothing, not
+  even the request headers. You see it three ways: the app log (an error), a Home Assistant
+  notification saying how to trust the certificate, and a chat read that ends degraded with reason
+  `core-certificate-refused` (shown as `last_reason` in the chat health and in the audit line). Any
+  value other than `warn` is treated as `enforce`. To go back, set the option to `warn` and restart
+  the app.
 - **`bypass_permissions` refuses to start** — the app sets `IS_SANDBOX=1` automatically; if a CLI update ever breaks this, run `claude install <previous-version> --force` in a shell tab and report an issue.
 
 ## Works with
