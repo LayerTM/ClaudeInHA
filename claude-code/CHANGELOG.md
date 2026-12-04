@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- Claude Code CLI 2.1.335 -> 2.1.336 ([changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)).
+
 ## [1.64.2] — 2026-12-03
 
 ### Changed
