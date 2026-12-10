@@ -12,7 +12,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # SOURCE_DATE_EPOCH (passed by the build script, derived from it) makes pip write
 # hash-checked .pyc files and lets the exporter clamp file times.
 # upstream: debian-snapshot
-ARG DEBIAN_SNAPSHOT=20261202T231410Z
+ARG DEBIAN_SNAPSHOT=20261210T074056Z
 ARG SOURCE_DATE_EPOCH
 # npm writes no debug logs into layers; node keeps no compile cache in /tmp.
 ARG npm_config_logs_max=0
@@ -65,11 +65,11 @@ RUN --mount=type=bind,source=build-tools/apt-install.sh,target=/tmp/apt-install.
 # unpacked, so a download that differs from what was seen at the bump — however
 # it came to differ — stops the build instead of being installed.
 # upstream: nodejs lts-ready
-ARG NODE_VERSION=26.14.0
+ARG NODE_VERSION=26.15.0
 # upstream: nodejs-sha256 linux-x64
-ARG NODE_SHA256_AMD64=9d71dc178e15eb59247e7acfc863b1ad501d0c8feffbec81ff775d43cfb0e8f1
+ARG NODE_SHA256_AMD64=8cca2e7a67e8e7d21ba7929638b18c5ad1c77a3229c1105b687dd1522b7c3fc6
 # upstream: nodejs-sha256 linux-arm64
-ARG NODE_SHA256_ARM64=99064162db575e6a4cf77a6c34ea278b41d535808078766ec6ebd833915e872b
+ARG NODE_SHA256_ARM64=9e5b85bcf94d014fa1790a3215f9d72974ad5832fa9f9b9459fa01d415fd30af
 RUN arch="$(dpkg --print-architecture)" \
     && case "${arch}" in \
          amd64) node_arch="x64";   expected="${NODE_SHA256_AMD64}" ;; \
@@ -145,14 +145,14 @@ ARG NODE_DISABLE_COMPILE_CACHE=1
 # documented home, it belongs here: it would let a bump verify that a new version
 # is authentic, where a recorded checksum can only hold it to what was seen.
 # upstream: claude-code CLAUDE_DOWNLOAD_BASE latest
-ARG CLAUDE_CODE_VERSION=2.1.336
+ARG CLAUDE_CODE_VERSION=2.1.341
 # From <version>/manifest.json: .platforms["linux-x64"].checksum and
 # .platforms["linux-arm64"].checksum. A version bump moves these two with it;
 # forgetting stops the build at the checksum rather than at a user's next start.
 # upstream: claude-code-sha256 linux-x64
-ARG CLAUDE_CODE_SHA256_AMD64=5d3404165dbce2799e52375361a3704151c927cdb1c7d2b42ec7847aa21f26da
+ARG CLAUDE_CODE_SHA256_AMD64=7ed575937424744e244f16560d71438c1f4e77f3d1487b24d153d2750eb4baaa
 # upstream: claude-code-sha256 linux-arm64
-ARG CLAUDE_CODE_SHA256_ARM64=5b207a0c4799f8bc968e43015ea783449df6467bd5b4e44b565d199afaad1267
+ARG CLAUDE_CODE_SHA256_ARM64=b406fb810df10643416b6699bcab0c64a4bb6c7a766b5c09a591ae0f7d3f6b91
 ARG CLAUDE_DOWNLOAD_BASE=https://downloads.claude.ai/claude-code-releases
 # Every fallible step carries its own message. In a single `A && B && C || D`
 # chain the `||` binds to the WHOLE chain, so the first failure jumps straight to
