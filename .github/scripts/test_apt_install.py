@@ -35,7 +35,7 @@ def run(snapshot: str | None = SNAP, fail_on: str = "", args: tuple[str, ...] = 
     """Run the helper against a fake root; returns (exit code, recorded apt calls, root)."""
     root = pathlib.Path(tempfile.mkdtemp())
     for name in ("var/lib/apt/lists/x_InRelease", "var/cache/apt/pkgcache.bin", "var/log/apt/term.log",
-                 "var/log/dpkg.log", "var/log/alternatives.log", "var/cache/ldconfig/aux-cache",
+                 "var/log/dpkg.log", "var/log/alternatives.log", "var/log/fontconfig.log", "var/cache/ldconfig/aux-cache",
                  "var/cache/debconf/config.dat-old", "var/lib/dpkg/status-old",
                  "etc/machine-id", "var/lib/dbus/machine-id", "var/lib/dpkg/status"):
         (root / name).parent.mkdir(parents=True, exist_ok=True)
