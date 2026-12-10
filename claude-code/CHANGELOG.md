@@ -7,9 +7,16 @@
 
 ### Changed
 - With `warn`, the log and the notification for an unverified certificate no longer say a later version may refuse it. A certificate under `/ssl` may also be a single DER file.
-- Claude Code CLI 2.1.335 -> 2.1.336 ([changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)).
+- Claude Code CLI 2.1.335 -> 2.1.341 ([changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)).
+- Node.js 26.14.0 -> 26.15.0 ([release notes](https://github.com/nodejs/node/blob/main/doc/changelogs/CHANGELOG_V26.md#26.15.0)).
+- Debian packages come from the 2026-12-10 snapshot (was 2026-12-02).
+- `hass-cli` (homeassistant-cli) 1.0.0 -> 1.0.1: `--insecure` now applies to every request ([release notes](https://github.com/home-assistant-ecosystem/home-assistant-cli/releases/tag/1.0.1)).
+- Home Assistant MCP server (hass-mcp) 0.6.2 -> 0.6.3: a failed `call_service` now reports `success: false` with Home Assistant's error message.
 
-Built on ha-agent-core 0.17.0 ([release notes](https://github.com/LayerTM/ha-agent-core/releases/tag/v0.17.0)).
+### Fixed
+- A confirmed write that turns one entity on or off and then acts on the same entity again no longer sends the later action before the earlier one has taken effect: it waits, for at most 10 seconds, until Home Assistant shows the state the earlier action sets. An effect that does not show in time fails the earlier action with `not observed:`.
+
+Built on ha-agent-core 0.17.1 ([release notes](https://github.com/LayerTM/ha-agent-core/releases/tag/v0.17.1)).
 
 ## [1.64.2] — 2026-12-03
 
