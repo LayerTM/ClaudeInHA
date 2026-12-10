@@ -734,6 +734,46 @@ w = World()
 w.status[f"{VERSION}-rc.{TREE}"] = 503
 check("the registry cannot be asked", release_candidate(w), 2)
 
+print("A platform candidate counts as published only when it is attested from this tree")
+
+
+def candidate_state(world, arch="aarch64", tree=TREE):
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+        code = addon_image.candidate_state(IMAGE, VERSION, tree, arch, MAIN, world.registry_for(IMAGE), world.gh)
+    return code, out.getvalue()
+
+
+def with_platform_tags(world):
+    for arch, digest in world.platform.items():
+        world.tags[f"{VERSION}-rc.{TREE}-{arch}"] = digest
+    return world
+
+
+w = with_platform_tags(World())
+check("an attested platform candidate exists", candidate_state(w), (0, "exists=true\n"))
+w = World()
+check("a platform candidate never pushed does not exist", candidate_state(w), (0, "exists=false\n"))
+w = with_platform_tags(World())
+del w.attested[w.platform["aarch64"]]
+code, out = candidate_state(w)
+check("a pushed platform candidate that was never attested is refused, not skipped", (code, "exists=true" in out), (1, False))
+check("the refusal says the tree has to change", "never attested" in out and "change the tree" in out, True)
+w = with_platform_tags(World())
+w.attested[w.platform["aarch64"]] = (OTHER_COMMIT, OTHER_COMMIT, f"https://github.com/{REPO}")
+check("a platform candidate attested only from another tree is refused", candidate_state(w)[0], 1)
+w = with_platform_tags(World())
+w.status[f"{VERSION}-rc.{TREE}-aarch64"] = 503
+check("the registry cannot be asked", candidate_state(w)[0], 2)
+w = with_platform_tags(World())
+real_gh = w.gh
+w.gh = lambda args: (1, "", "HTTP 502: Bad Gateway") if args[:2] == ["attestation", "verify"] else real_gh(args)
+check("an attestation lookup that fails for another reason is not a verdict", candidate_state(w)[0], 2)
+w = with_platform_tags(World())
+real_gh = w.gh
+w.gh = lambda args: (1, "", "Error: HTTP 404: Not Found") if args[:2] == ["attestation", "verify"] else real_gh(args)
+check("the attestation API's 404 means unattested", candidate_state(w)[0], 1)
+
 print("The merge gate lets a release land only once it is promoted")
 
 

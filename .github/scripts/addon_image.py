@@ -52,7 +52,9 @@ Commands:
                             reproducible
   candidate                 print `<image>:<version>-rc.<tree>` for HEAD's tree
   candidate-state <arch>    print `exists=true|false` for that architecture's
-                            candidate; exit 2 if the registry cannot tell
+                            candidate (true only when it is also attested from
+                            this tree; exit 1 for one pushed and never attested);
+                            exit 2 if the registry cannot tell
   push-candidate <arch>     push the locally built `<candidate>-<arch>`; print
                             `digest=<platform manifest digest>`
   join-candidate <arches>   join the architectures (a JSON list) into the
@@ -821,18 +823,48 @@ def main(argv: list[str]) -> int:
             print(f"**Reproducibility of the candidate**\n- could not be established: {error}")
         return 0
     if command == "candidate-state" and len(rest) == 1:
-        state, text, _ = registry.manifest(f"{candidate_tag(version, tree)}-{rest[0]}")
-        if state == "unknown":
-            print(text, file=sys.stderr)
-            return 2
-        print(f"exists={'true' if state == 'present' else 'false'}")
-        return 0
+        return candidate_state(image, version, tree, rest[0], env, registry, _gh)
     if command == "push-candidate" and len(rest) == 1:
         return push_candidate(registry, version, tree, rest[0])
     if command == "join-candidate" and len(rest) == 1:
         return join_candidate(registry, version, tree, json.loads(rest[0]))
     print(__doc__, file=sys.stderr)
     return 2
+
+
+def candidate_state(image: str, version: str, tree: str, arch: str, env: dict, registry: Registry, gh: Gh = _gh) -> int:
+    """Print `exists=true|false` for one platform candidate; exit 1 for one that was pushed and never attested.
+
+    A platform candidate is published only when its image is also attested
+    from this tree: a push whose read-back failed leaves an image with no
+    attestation, and a run that treated that tag as done would skip the build,
+    the push and the attestation alike, so no later run could prove the tree.
+    A pushed tag is never replaced, so that tree cannot be built again; the
+    run says so and stops. 2: the registry or the attestation lookup cannot tell.
+    """
+    tag = f"{candidate_tag(version, tree)}-{arch}"
+    state, text, _ = registry.manifest(tag)
+    if state == "unknown":
+        print(text, file=sys.stderr)
+        return 2
+    if state == "absent":
+        print("exists=false")
+        return 0
+    try:
+        digest = platform_digest(registry, tag, PLATFORMS[arch])
+        trees = attested_trees(image, digest, env["GITHUB_REPOSITORY"], gh)
+    except Refused as error:
+        reason = str(error)
+        if "HTTP 404" not in reason and "no attestation" not in reason:
+            print(f"{image}:{tag} cannot be checked for its attestation: {reason}", file=sys.stderr)
+            return 2
+        trees = set()
+    if tree not in trees:
+        print(f"{image}:{tag} was pushed and never attested from tree {tree}; a pushed candidate is never replaced, "
+              f"so change the tree to build it again", file=sys.stderr)
+        return 1
+    print("exists=true")
+    return 0
 
 
 def push_candidate(registry: Registry, version: str, tree: str, arch: str, run: Run = _run) -> int:
