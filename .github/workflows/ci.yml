@@ -459,6 +459,8 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
           ACTOR: ${{ github.actor }}
+          # The answer includes whether the image was attested: gh verifies it.
+          GH_TOKEN: ${{ github.token }}
         run: |
           python3 .github/scripts/addon_image.py login
           python3 .github/scripts/addon_image.py candidate-state '${{ matrix.arch }}' | tee -a "$GITHUB_OUTPUT"
