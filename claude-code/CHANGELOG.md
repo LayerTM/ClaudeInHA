@@ -8,7 +8,6 @@
 ### Changed
 - With `warn`, the log and the notification for an unverified certificate no longer say a later version may refuse it. A certificate under `/ssl` may also be a single DER file.
 - Claude Code CLI 2.1.335 -> 2.1.341 ([changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)).
-- Node.js 26.14.0 -> 26.15.0 ([release notes](https://github.com/nodejs/node/blob/main/doc/changelogs/CHANGELOG_V26.md#26.15.0)).
 - Debian packages come from the 2026-12-10 snapshot (was 2026-12-02).
 - `hass-cli` (homeassistant-cli) 1.0.0 -> 1.0.1: `--insecure` now applies to every request ([release notes](https://github.com/home-assistant-ecosystem/home-assistant-cli/releases/tag/1.0.1)).
 - Home Assistant MCP server (hass-mcp) 0.6.2 -> 0.6.3: a failed `call_service` now reports `success: false` with Home Assistant's error message.
@@ -17,6 +16,7 @@
 - A confirmed write that turns one entity on or off and then acts on the same entity again no longer sends the later action before the earlier one has taken effect: it waits, for at most 10 seconds, until Home Assistant shows the state the earlier action sets. An effect that does not show in time fails the earlier action with `not observed:`.
 
 ### Security
+- Node.js 26.14.0 -> 26.15.0, a security release with fixes in HTTP/2, TLS, crypto, `fs` and `net` ([release notes](https://github.com/nodejs/node/blob/main/doc/changelogs/CHANGELOG_V26.md#26.15.0)).
 - The console's terminal socket uses `ws` 8.23.2 (was 8.23.1), which fixes two high-severity denial-of-service flaws ([GHSA-rx28-c24h-x234](https://github.com/websockets/ws/security/advisories/GHSA-rx28-c24h-x234), [GHSA-w7p6-25gg-jppr](https://github.com/websockets/ws/security/advisories/GHSA-w7p6-25gg-jppr)).
 
 Built on ha-agent-core 0.17.2 ([release notes](https://github.com/LayerTM/ha-agent-core/releases/tag/v0.17.2)).
