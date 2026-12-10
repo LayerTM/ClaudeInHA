@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [1.65.0] — 2026-12-10
 
 ### Added
 - `core_certificate_check` option: `warn` (default) or `enforce`. `warn` keeps today's behaviour: a Home Assistant HTTPS certificate the app cannot verify is reported and the connection is still made (a certificate it cannot judge at all is refused in either mode). `enforce` refuses the connection unless the certificate is the one named by `core_certificate_sha256` (when set, the only one accepted), or, with no pin, a certificate under `/ssl` or one with a trusted public chain naming the same DNS names and IP addresses as a certificate under `/ssl`. A refused read ends with the new reason `core-certificate-refused` (chat health `last_reason` and the audit line), and a Home Assistant notification says how to trust the certificate. The default is not changed by an update. See [Troubleshooting](DOCS.md#troubleshooting).
@@ -16,7 +16,10 @@
 ### Fixed
 - A confirmed write that turns one entity on or off and then acts on the same entity again no longer sends the later action before the earlier one has taken effect: it waits, for at most 10 seconds, until Home Assistant shows the state the earlier action sets. An effect that does not show in time fails the earlier action with `not observed:`.
 
-Built on ha-agent-core 0.17.1 ([release notes](https://github.com/LayerTM/ha-agent-core/releases/tag/v0.17.1)).
+### Security
+- The console's terminal socket uses `ws` 8.23.2 (was 8.23.1), which fixes two high-severity denial-of-service flaws ([GHSA-rx28-c24h-x234](https://github.com/websockets/ws/security/advisories/GHSA-rx28-c24h-x234), [GHSA-w7p6-25gg-jppr](https://github.com/websockets/ws/security/advisories/GHSA-w7p6-25gg-jppr)).
+
+Built on ha-agent-core 0.17.2 ([release notes](https://github.com/LayerTM/ha-agent-core/releases/tag/v0.17.2)).
 
 ## [1.64.2] — 2026-12-03
 
@@ -365,9 +368,9 @@ Built on ha-agent-core 0.12.0 ([release notes](https://github.com/LayerTM/ha-age
 ### Changed
 - Built on ha-agent-core 0.9.1 ([release notes](https://github.com/LayerTM/ha-agent-core/releases/tag/v0.9.1)):
   Express 5.3.0 brings `qs` 6.16.0, which fixes
-  [GHSA-w7fw-mjwx-w883](https://github.com/advisories/GHSA-w7fw-mjwx-w883),
-  [GHSA-4mjr-xmp4-gh2g](https://github.com/advisories/GHSA-4mjr-xmp4-gh2g) and
-  [GHSA-x5fp-wj9c-mxmx](https://github.com/advisories/GHSA-x5fp-wj9c-mxmx). The add-on was not
+  [GHSA-w7fw-mjwx-w883](https://github.com/websockets/ws/security/advisories/GHSA-w7fw-mjwx-w883),
+  [GHSA-4mjr-xmp4-gh2g](https://github.com/websockets/ws/security/advisories/GHSA-4mjr-xmp4-gh2g) and
+  [GHSA-x5fp-wj9c-mxmx](https://github.com/websockets/ws/security/advisories/GHSA-x5fp-wj9c-mxmx). The add-on was not
   exposed: query strings use Express's default simple parser and no URL-encoded bodies are
   accepted, so `qs` never reads a request. The dashboard screenshot helper uses `playwright-core`
   1.64.1 (was 1.64.0).
@@ -405,7 +408,7 @@ Built on ha-agent-core 0.12.0 ([release notes](https://github.com/LayerTM/ha-age
 ### Security
 - **Built on ha-agent-core 0.8.2.** `proxy-addr` (the Express dependency that resolves client
   addresses behind proxies) moves to 2.0.8, fixing
-  [GHSA-jqcg-44mw-7w3h](https://github.com/advisories/GHSA-jqcg-44mw-7w3h) (IP spoofing through an
+  [GHSA-jqcg-44mw-7w3h](https://github.com/websockets/ws/security/advisories/GHSA-jqcg-44mw-7w3h) (IP spoofing through an
   IPv4-mapped IPv6 trust subnet). The add-on's own server was never exposed to it — neither of the
   core's Express apps enables `trust proxy`, and nothing in it reads `req.ip` or `req.ips` — but the
   dependency is updated regardless.
