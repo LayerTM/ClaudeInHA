@@ -145,14 +145,14 @@ ARG NODE_DISABLE_COMPILE_CACHE=1
 # documented home, it belongs here: it would let a bump verify that a new version
 # is authentic, where a recorded checksum can only hold it to what was seen.
 # upstream: claude-code CLAUDE_DOWNLOAD_BASE latest
-ARG CLAUDE_CODE_VERSION=2.1.341
+ARG CLAUDE_CODE_VERSION=2.1.345
 # From <version>/manifest.json: .platforms["linux-x64"].checksum and
 # .platforms["linux-arm64"].checksum. A version bump moves these two with it;
 # forgetting stops the build at the checksum rather than at a user's next start.
 # upstream: claude-code-sha256 linux-x64
-ARG CLAUDE_CODE_SHA256_AMD64=7ed575937424744e244f16560d71438c1f4e77f3d1487b24d153d2750eb4baaa
+ARG CLAUDE_CODE_SHA256_AMD64=ae700e8ead0ca546017716bb07d708b13647de63e0cb9218eed14f3ec59139d6
 # upstream: claude-code-sha256 linux-arm64
-ARG CLAUDE_CODE_SHA256_ARM64=b406fb810df10643416b6699bcab0c64a4bb6c7a766b5c09a591ae0f7d3f6b91
+ARG CLAUDE_CODE_SHA256_ARM64=15c947b38f057fae24a172a02f236e5d08dab8377f2c7b152c41905f59975ac1
 ARG CLAUDE_DOWNLOAD_BASE=https://downloads.claude.ai/claude-code-releases
 # Every fallible step carries its own message. In a single `A && B && C || D`
 # chain the `||` binds to the WHOLE chain, so the first failure jumps straight to
