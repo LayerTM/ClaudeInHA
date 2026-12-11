@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Changed
-- Claude Code CLI 2.1.341 -> 2.1.345 ([changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)).
+- Claude Code CLI 2.1.341 -> 2.1.346 ([changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)).
 - Playwright MCP 0.0.86 -> 0.0.87: replies to page actions name each page snapshot and list what changed since the previous one, and an action that opens a dialog returns at once instead of waiting for its timeout. The browser tools offered are unchanged ([release notes](https://github.com/microsoft/playwright-mcp/releases/tag/v0.0.87)).
 
 ## [1.65.0] — 2026-12-10
