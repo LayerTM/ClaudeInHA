@@ -50,6 +50,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import time
 
 MAIN_REF = "refs/heads/main"
 BRANCH = "pins/bump"
@@ -115,11 +116,38 @@ class Failed(Exception):
     pass
 
 
+# What GitHub says when the fault is its own and of the moment: a GraphQL query
+# it failed to execute, or a gateway answer. These are asked again; every other
+# failure is the answer.
+TRANSIENT = ("Something went wrong while executing your query",
+             "HTTP 500", "HTTP 502", "HTTP 503", "HTTP 504",
+             "Bad Gateway", "Service Unavailable", "Gateway Timeout")
+GH_TRIES = 3
+GH_BACKOFF = 5.0   # seconds before the second try, doubled before each later one
+
+
 def run(*cmd: str, cwd: pathlib.Path, check: bool = True) -> subprocess.CompletedProcess:
     done = subprocess.run(list(cmd), cwd=cwd, capture_output=True, text=True, check=False)
     if check and done.returncode != 0:
         raise Failed(f"{' '.join(cmd)} exited {done.returncode}: {(done.stderr or done.stdout).strip()}")
     return done
+
+
+def gh(*args: str, cwd: pathlib.Path) -> subprocess.CompletedProcess:
+    """`gh <args>`, asked again (GH_TRIES in all) when GitHub answers with a
+    transient fault, and failing at once on any other error. Only for calls that
+    are safe to repeat: `pr create` is not, since an answer that was lost may
+    have made the pull request, and the next run reads it back instead."""
+    for attempt in range(1, GH_TRIES + 1):
+        done = run("gh", *args, cwd=cwd, check=False)
+        if done.returncode == 0:
+            return done
+        said = (done.stderr or done.stdout).strip()
+        if attempt == GH_TRIES or not any(mark in said for mark in TRANSIENT):
+            raise Failed(f"gh {' '.join(args)} exited {done.returncode}: {said}")
+        print(f"gh {' '.join(args[:2])} failed with a transient error; try {attempt + 1} of {GH_TRIES}")
+        time.sleep(GH_BACKOFF * 2 ** (attempt - 1))
+    raise AssertionError("unreachable")
 
 
 def git(root: pathlib.Path, *args: str, check: bool = True) -> str:
@@ -181,10 +209,10 @@ def pulls(root: pathlib.Path) -> list[dict]:
     edited nor taken as a verdict on the bump."""
     repo = repository()
     owner = repo.split("/", 1)[0]
-    listed = run("gh", "api", "--paginate",
-                 f"repos/{repo}/pulls?head={owner}:{BRANCH}&base=main&state=all&per_page=100",
-                 "--jq", ".[] | {number, state, merged_at, body, sha: .head.sha,"
-                 " head_repo: .head.repo.full_name, user: .user.login}", cwd=root).stdout
+    listed = gh("api", "--paginate",
+                f"repos/{repo}/pulls?head={owner}:{BRANCH}&base=main&state=all&per_page=100",
+                "--jq", ".[] | {number, state, merged_at, body, sha: .head.sha,"
+                " head_repo: .head.repo.full_name, user: .user.login}", cwd=root).stdout
     found = []
     for line in listed.splitlines():
         if not line.strip():
@@ -198,8 +226,8 @@ def pulls(root: pathlib.Path) -> list[dict]:
 
 
 def ci_runs(root: pathlib.Path, sha: str) -> int:
-    count = run("gh", "api", f"repos/{repository()}/actions/workflows/ci.yml/runs?head_sha={sha}",
-                "--jq", ".total_count", cwd=root).stdout.strip()
+    count = gh("api", f"repos/{repository()}/actions/workflows/ci.yml/runs?head_sha={sha}",
+               "--jq", ".total_count", cwd=root).stdout.strip()
     return int(count or "0")
 
 
@@ -277,7 +305,7 @@ def open_pr(root: pathlib.Path, bump: list[str] | None = None) -> int:
 
     if opened:
         number, created = str(opened["number"]), False
-        run("gh", "pr", "edit", number, "--title", TITLE, "--body", text, cwd=root)
+        gh("pr", "edit", number, "--title", TITLE, "--body", text, cwd=root)
     else:
         made = run("gh", "pr", "create", "--base", "main", "--head", BRANCH,
                    "--title", TITLE, "--body", text, cwd=root)
@@ -287,7 +315,7 @@ def open_pr(root: pathlib.Path, bump: list[str] | None = None) -> int:
     # owed whenever that commit has no CI run yet, not only right after a push.
     dispatched = pushed or created or ci_runs(root, head) == 0
     if dispatched:
-        run("gh", "workflow", "run", "ci.yml", "--ref", BRANCH, cwd=root)
+        gh("workflow", "run", "ci.yml", "--ref", BRANCH, cwd=root)
     summary(f"**Upstream pins:** the bump is pull request #{number} (`{BRANCH}` at {head[:12]})"
             + ("; CI was started on it." if dispatched else "."))
     return 0

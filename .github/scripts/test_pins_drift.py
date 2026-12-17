@@ -53,6 +53,18 @@ import json, os, sys
 with open(os.environ["FAKE_GH_LOG"], "a") as log:
     log.write(json.dumps(sys.argv[1:]) + "\\n")
 args = sys.argv[1:]
+# $FAKE_GH_FLAKY = "<first two words of a call>|<times>|<stderr>": that call fails
+# the first <times> times it is made, then answers normally.
+flaky = os.environ.get("FAKE_GH_FLAKY")
+if flaky:
+    key, times, message = flaky.split("|", 2)
+    if " ".join(args[:2]) == key:
+        counter = os.environ["FAKE_GH_LOG"] + ".flaky"
+        seen = int(open(counter).read()) if os.path.exists(counter) else 0
+        if seen < int(times):
+            open(counter, "w").write(str(seen + 1))
+            sys.stderr.write(message + "\\n")
+            sys.exit(1)
 if args[:2] == ["api", "--paginate"] and "/pulls?" in args[2]:
     # What `--jq` would print: one object per line, for the head asked about only.
     owner_head = args[2].split("head=", 1)[1].split("&", 1)[0]
@@ -191,12 +203,13 @@ class Repo:
         if at:
             self.to_main(at)
         self.log.write_text("")
+        pathlib.Path(str(self.log) + ".flaky").unlink(missing_ok=True)
         step = self.temp / "summary.md"
         step.write_text("")
         values = {"PATH": self.path, "FAKE_GH_LOG": str(self.log), "RUNNER_TEMP": str(self.temp),
                   "GITHUB_STEP_SUMMARY": str(step), "GITHUB_REPOSITORY": "owner/repo",
                   "FAKE_BUMP_TO": "", "FAKE_GH_PRS": "", "FAKE_GH_RUNS": "1",
-                  "FAKE_BUMP_EXIT": "", "FAKE_GH_CREATE_FAILS": ""}
+                  "FAKE_BUMP_EXIT": "", "FAKE_GH_CREATE_FAILS": "", "FAKE_GH_FLAKY": ""}
         values.update(extra)
         with env(**values), contextlib.redirect_stdout(io.StringIO()), \
                 contextlib.redirect_stderr(io.StringIO()):
@@ -381,6 +394,48 @@ def test_open_pr() -> None:
               f"{code} raced={raced} won={won[:8]}")
 
 
+def test_gh_transient_errors() -> None:
+    """A GitHub answer that is a fault of the moment (a GraphQL error, a 5xx) is
+    asked again, a bounded number of times; any other failure is not."""
+    transient = "GraphQL: Something went wrong while executing your query. Please include `ABCD:1234` when reporting this issue. (updatePullRequest)"
+    real = "GraphQL: Validation failed: the title is too long (updatePullRequest)"
+    pins_drift.GH_BACKOFF = 0
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = Repo(pathlib.Path(tmp))
+        repo.run(FAKE_BUMP_TO="1.1.0")
+        open77 = prs((77, "OPEN", repo.branch(), bump_body("1.1.0")))
+        edits = lambda calls: names(calls).count("pr edit")  # noqa: E731
+
+        code, calls, text = repo.run(FAKE_BUMP_TO="1.1.0", FAKE_GH_PRS=open77,
+                                     FAKE_GH_FLAKY=f"pr edit|1|{transient}")
+        check("pr edit that fails once with a GraphQL error is asked again and succeeds",
+              code == 0 and edits(calls) == 2, f"{code} {names(calls)}")
+
+        code, calls, text = repo.run(FAKE_BUMP_TO="1.1.0", FAKE_GH_PRS=open77,
+                                     FAKE_GH_FLAKY=f"pr edit|1|{real}")
+        check("a failure that is not transient fails at once, asked once",
+              code == -1 and edits(calls) == 1, f"{code} {names(calls)}")
+
+        code, calls, text = repo.run(FAKE_BUMP_TO="1.1.0", FAKE_GH_PRS=open77,
+                                     FAKE_GH_FLAKY=f"pr edit|9|{transient}")
+        check("a transient error that does not pass fails after the bounded tries",
+              code == -1 and edits(calls) == pins_drift.GH_TRIES, f"{code} {names(calls)}")
+
+        code, calls, text = repo.run(FAKE_BUMP_TO="1.1.0", FAKE_GH_PRS=open77,
+                                     FAKE_GH_FLAKY="pr edit|1|HTTP 502: Bad Gateway (https://api.github.com/graphql)")
+        check("a 5xx answer is transient too", code == 0 and edits(calls) == 2, f"{code} {names(calls)}")
+
+        code, calls, text = repo.run(FAKE_BUMP_TO="1.1.0", FAKE_GH_PRS=open77, FAKE_GH_RUNS="0",
+                                     FAKE_GH_FLAKY=f"workflow run|1|{transient}")
+        check("the CI dispatch is asked again as well",
+              code == 0 and names(calls).count("workflow run") == 2, f"{code} {names(calls)}")
+
+        code, calls, text = repo.run(FAKE_BUMP_TO="1.1.0", FAKE_GH_PRS=open77,
+                                     FAKE_GH_FLAKY=f"api --paginate|1|{transient}")
+        check("the listing of this branch's pull requests is asked again",
+              code == 0 and names(calls).count("api --paginate") == 2, f"{code} {names(calls)}")
+
+
 def test_describe() -> None:
     plain = {"name": "X_SHA256", "file": "f", "kind": "image-digest", "source": "o/r img", "from": "a" * 64, "to": "b" * 64,
              "major": False, "republished": False}
@@ -396,6 +451,7 @@ def main() -> None:
     test_describe()
     test_verdict()
     test_open_pr()
+    test_gh_transient_errors()
     if FAILURES:
         print(f"{len(FAILURES)} failure(s)")
         sys.exit(1)
