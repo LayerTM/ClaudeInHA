@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Changed
+- Node.js 26.15.0 -> 26.15.1, a maintenance release of the 26 LTS line; its notes list commits only, with no notable-changes or security section ([release notes](https://github.com/nodejs/node/blob/main/doc/changelogs/CHANGELOG_V26.md#26.15.1)).
 - ha-agent-core 0.17.2 -> 0.17.3: `ws` 8.23.3 for the console's terminal socket (protocol conformance fixes in the opening handshake and extension negotiation; no security advisory) and `playwright-core` 1.66.0 for the dashboard screenshot helper, whose calls the release's breaking changes do not touch ([release notes](https://github.com/LayerTM/ha-agent-core/releases/tag/v0.17.3)).
 
 ## [1.65.1] — 2026-12-17
