@@ -81,6 +81,27 @@ jobs:
             *) exit "${status}" ;;
           esac
           echo "v${version} has no release yet."
+          # Ask the Release job's own condition before dispatching: the same
+          # notes call it makes. A tree it would refuse (an Unreleased section
+          # in the changelog, a bump the changelog does not list) would only
+          # turn the dispatched run red, so say why and wait for the release
+          # pull request that fixes it. 1 is its refusal; anything else (2:
+          # GitHub could not say) fails this run instead of being read as ok.
+          notes_status=0
+          notes_file="$(mktemp)"
+          notes_reason="$(python3 .github/scripts/release_notes.py notes claude-code/config.yaml \
+            claude-code/CHANGELOG.md --write "${notes_file}" 2>&1)" || notes_status=$?
+          case "${notes_status}" in
+            0) ;;
+            1)
+              echo "::warning::v${version} is not dispatched, the release job would refuse it: ${notes_reason}"
+              exit 0
+              ;;
+            *)
+              echo "${notes_reason}" >&2
+              exit "${notes_status}"
+              ;;
+          esac
           if [ -n "${REASON:-}" ]; then
             echo "Reason for cutting outside the daily schedule: ${REASON}"
           fi
