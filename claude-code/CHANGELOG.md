@@ -3,8 +3,10 @@
 ## Unreleased
 
 ### Changed
-- Claude Code CLI 2.1.341 -> 2.1.346 ([changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)).
+- Claude Code CLI 2.1.341 -> 2.1.351 ([changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)).
 - Playwright MCP 0.0.86 -> 0.0.87: replies to page actions name each page snapshot and list what changed since the previous one, and an action that opens a dialog returns at once instead of waiting for its timeout. The browser tools offered are unchanged ([release notes](https://github.com/microsoft/playwright-mcp/releases/tag/v0.0.87)).
+- yq 4.54.3 -> 4.55.1: adds the jq-style `startswith` and `endswith` operators; no change to existing behaviour ([release notes](https://github.com/mikefarah/yq/releases/tag/v4.55.1)).
+- Debian packages come from the 2026-12-17 snapshot (was 2026-12-10).
 
 ## [1.65.0] — 2026-12-10
 
