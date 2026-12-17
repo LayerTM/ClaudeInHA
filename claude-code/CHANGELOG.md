@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- ha-agent-core 0.17.2 -> 0.17.3: `ws` 8.23.3 for the console's terminal socket (protocol conformance fixes in the opening handshake and extension negotiation; no security advisory) and `playwright-core` 1.66.0 for the dashboard screenshot helper, whose calls the release's breaking changes do not touch ([release notes](https://github.com/LayerTM/ha-agent-core/releases/tag/v0.17.3)).
+
 ## [1.65.1] — 2026-12-17
 
 ### Changed
