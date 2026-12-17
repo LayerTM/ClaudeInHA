@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [1.65.2] — 2026-12-17
 
 ### Changed
 - Node.js 26.15.0 -> 26.15.1, a maintenance release of the 26 LTS line; its notes list commits only, with no notable-changes or security section ([release notes](https://github.com/nodejs/node/blob/main/doc/changelogs/CHANGELOG_V26.md#26.15.1)).
