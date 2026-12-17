@@ -334,5 +334,23 @@ with tempfile.TemporaryDirectory() as raw:
           release_notes.main(["version-move", str(cfg), str(head_cfg), "Release 0.3.9", "--changelog", str(head_log),
                               "--base-changelog", str(base_log)], is_released=released), 0)
 
+# The cadence workflow dispatches the run whose Release job cuts the release.
+# That job refuses a tree whose notes cannot be built (an Unreleased section,
+# a bump the changelog does not list); a cadence that dispatches without asking
+# turns main red on every scheduled run while such a version waits. So the
+# dispatch must come after the SAME `notes` call the Release job makes, and a
+# refusal (exit 1) must end the run green with a warning.
+workflows = pathlib.Path(__file__).resolve().parents[1] / "workflows"
+cadence = (workflows / "release-cadence.yml").read_text(encoding="utf-8")
+ci_text = (workflows / "ci.yml").read_text(encoding="utf-8")
+NOTES_CALL = "release_notes.py notes claude-code/config.yaml"
+dispatch_at = cadence.index("gh workflow run ci.yml")
+notes_at = cadence.index(NOTES_CALL) if NOTES_CALL in cadence else len(cadence)
+check("cadence: asks the Release job's notes check before dispatching", notes_at < dispatch_at, True)
+check("cadence: the Release job makes the same notes call", NOTES_CALL in ci_text, True)
+asked = cadence[notes_at:dispatch_at]
+check("cadence: a refusal is a warning that ends the run green", "::warning::" in asked and "exit 0" in asked, True)
+check("cadence: any other failure still fails the run", 'exit "${notes_status}"' in asked, True)
+
 print(f"\n{'FAILED' if fails else 'ok'} — {fails} failing check(s)")
 sys.exit(1 if fails else 0)
