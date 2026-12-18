@@ -1,8 +1,9 @@
 #!/bin/sh
 # The engine's one-shot question for the core's health check and morning
-# briefing: the prompt on stdin, the answer on stdout. Claude runs with an empty
-# tool list and without the permission bypass; the caller removes the Home
-# Assistant credentials from the environment.
+# briefing: the prompt on stdin, the answer on stdout. The prompt carries text
+# from the home, so Claude runs with no built-in tool, no MCP server and no
+# permission bypass; the caller removes the Home Assistant credentials from the
+# environment.
 #
 # Claude prints nothing while it waits on the API or retries, so a call stopped
 # by the caller's time limit would leave no trace. On any failure this names the
@@ -34,7 +35,7 @@ report() {
 # A background job's stdin is /dev/null unless it is redirected from elsewhere,
 # and in dash `<&0` is not elsewhere: hand the prompt over on a separate descriptor.
 exec 3<&0
-"${home}/.local/bin/claude" -p --allowed-tools "" --session-id "${session}" <&3 3<&- &
+"${home}/.local/bin/claude" -p --tools "" --strict-mcp-config --session-id "${session}" <&3 3<&- &
 child=$!
 stopped=0
 trap 'stopped=1; kill -TERM "${child}" 2>/dev/null' TERM INT

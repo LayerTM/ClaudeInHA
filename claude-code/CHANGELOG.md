@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Fixed
+- The health check and the morning briefing now ask Claude with no tools and no MCP servers. Until now this background question, which includes names from your home, could use Claude Code's built-in tools that need no approval, anything your settings already allow, and your MCP servers.
+
 ### Changed
 - Claude Code CLI 2.1.351 -> 2.1.352 ([changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)).
 
