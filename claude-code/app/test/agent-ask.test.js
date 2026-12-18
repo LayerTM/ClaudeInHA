@@ -39,8 +39,18 @@ test('a good answer: stdin reaches claude, stdout and exit 0 pass through, stder
   const r = spawnSync('sh', [SCRIPT], { env, input: 'the prompt', encoding: 'utf8' });
   fs.rmSync(home, { recursive: true, force: true });
   assert.equal(r.status, 0);
-  assert.equal(r.stdout, `args:-p --allowed-tools  --session-id ${SESSION}\nthe prompt`);
+  assert.equal(r.stdout, `args:-p --tools  --strict-mcp-config --session-id ${SESSION}\nthe prompt`);
   assert.equal(r.stderr, '');
+});
+
+// The prompt carries text from the home, so the run gets nothing to act with:
+// `--tools ""` removes every built-in tool and `--strict-mcp-config` without a
+// `--mcp-config` loads no MCP server. `--allowed-tools` would do neither.
+test('claude is given no built-in tool and no MCP server', () => {
+  const { home, env } = setup('for a in "$@"; do printf "[%s]" "$a"; done');
+  const r = spawnSync('sh', [SCRIPT], { env, input: '', encoding: 'utf8' });
+  fs.rmSync(home, { recursive: true, force: true });
+  assert.equal(r.stdout, `[-p][--tools][][--strict-mcp-config][--session-id][${SESSION}]`);
 });
 
 test('a failed call keeps its exit status and reports what it did', () => {
