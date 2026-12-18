@@ -4,6 +4,7 @@
 
 ### Changed
 - Claude Code CLI 2.1.351 -> 2.1.352 ([changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)).
+- Playwright MCP 0.0.87 -> 0.0.88: fixes for isolated contexts after a tab crash, the file access check for dangling symlinks and request history, which now keeps at most 1,000 requests per tab. No tools added or removed ([release notes](https://github.com/microsoft/playwright-mcp/releases/tag/v0.0.88)).
 
 ## [1.65.2] — 2026-12-17
 
