@@ -337,8 +337,9 @@ configuration:
     description: >-
       Answers Assist questions from a Claude process that is already running, so
       a question skips Claude's start-up; how much sooner the answer comes depends
-      on your hardware. The conversation is cleared after every question. Camera
-      questions, web answers and automation editing always start a fresh process.
+      on your hardware. The conversation is cleared after every question. A request
+      that names a camera, web answers and automation editing always start a fresh
+      process.
       At most two processes are kept, about 180 to 230 MB of memory in all.
   chat_model_voice:
     name: Voice Chat Model (claude_ha integration)
@@ -356,9 +357,10 @@ configuration:
   chat_model_camera:
     name: Camera Model (claude_ha integration)
     description: >-
-      Optional model for questions answered from a camera snapshot. Leave empty to
-      use the Chat Model above. A voice turn keeps the Voice Chat Model when one is
-      set.
+      Optional model, used only when a request names the camera to answer from.
+      When Claude decides for itself to look at a camera, the chat (or voice) model
+      answers. Leave empty to use the Chat Model above. A voice turn keeps the
+      Voice Chat Model when one is set.
   chat_daily_budget_usd:
     name: Chat Daily Budget (USD)
     description: >-
