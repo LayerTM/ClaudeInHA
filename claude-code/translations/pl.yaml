@@ -345,8 +345,9 @@ configuration:
     description: >-
       Odpowiada na pytania Assist z procesu Claude, który już działa, więc
       odpowiedź nie czeka na uruchomienie Claude; o ile szybciej, zależy od
-      sprzętu. Rozmowa jest czyszczona po każdym pytaniu. Pytania o kamerę,
-      odpowiedzi z sieci i edycja automatyzacji zawsze uruchamiają nowy proces.
+      sprzętu. Rozmowa jest czyszczona po każdym pytaniu. Zapytania wskazujące
+      kamerę, odpowiedzi z sieci i edycja automatyzacji zawsze uruchamiają nowy
+      proces.
       Utrzymywane są najwyżej dwa procesy, łącznie około 180–230 MB pamięci.
   chat_model_voice:
     name: Model głosowy (integracja claude_ha)
@@ -364,9 +365,11 @@ configuration:
   chat_model_camera:
     name: Model kamer (integracja claude_ha)
     description: >-
-      Opcjonalny model do pytań, na które odpowiedź pochodzi ze zdjęcia z kamery.
-      Zostaw puste, aby użyć „Modelu czatu” powyżej. Tura głosowa zostaje przy
-      „Modelu głosowym”, jeśli jest ustawiony.
+      Opcjonalny model, używany tylko wtedy, gdy zapytanie wskazuje kamerę, z
+      której ma pochodzić odpowiedź. Gdy Claude sam decyduje, że spojrzy przez
+      kamerę, odpowiada model czatu (lub głosowy). Zostaw puste, aby użyć „Modelu
+      czatu” powyżej. Tura głosowa zostaje przy „Modelu głosowym”, jeśli jest
+      ustawiony.
   chat_daily_budget_usd:
     name: Dzienny budżet czatu (USD)
     description: >-

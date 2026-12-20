@@ -238,8 +238,8 @@ deliberately much more restricted than the interactive console:
   different model from the interactive console (`chat_model`) — e.g. a quicker,
   cheaper one for snappy Assist replies — and spoken (voice) turns can use an even
   faster model (`chat_model_voice`), since voice answers are short and lower
-  latency matters more there than raw capability. Answering from a camera snapshot
-  (`chat_model_camera`) can have its own model too. All of these are optional;
+  latency matters more there than raw capability. A request that names the camera to
+  answer from can have its own model too (`chat_model_camera`). All of these are optional;
   leave them empty to use the console's model. `chat_model_write` is no longer
   used: a confirmed action runs without a model. Replies are also written in your Home
   Assistant language, and voice replies are kept to one short, spoken-friendly
@@ -331,6 +331,15 @@ answered from the web. A web answer is a separate kind of run:
   home-network address is fetched from inside your network, because the page is
   opened on the app host. List only sites you trust.
 
+### Camera questions
+
+The integration reads cameras only with its *camera vision* option on, and only
+cameras you have exposed to Assist. A request can name the camera to answer from;
+`chat_model_camera` applies to such a request. Where the integration and this app
+let Claude decide for itself whether to look, the integration lists the cameras
+it may look at, Claude takes at most 3 snapshots per question, and the chat (or
+voice) model answers: `chat_model_camera` does not apply.
+
 ### A warm session for Assist (`prompt_keep_warm`)
 
 Off by default. Every Assist question normally starts a new Claude process, and
@@ -344,8 +353,8 @@ sooner the answer comes depends on your hardware.
   the clear, so a question never sees an earlier question or its answer.
 - Questions are answered this way, including a request whose answer is a
   proposed action; the action itself is carried out by the app, not by Claude.
-  Camera questions, web answers and automation editing always start a fresh
-  process.
+  A request that names a camera, web answers and automation editing always start a
+  fresh process.
 - Between questions a kept process cannot call any Home Assistant tool.
 - A process is replaced after 20 questions, after 10 minutes without one, when
   its input has grown well past its first question, and after any error, time-out
