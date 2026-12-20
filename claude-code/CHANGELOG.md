@@ -8,6 +8,9 @@
 ### Changed
 - Claude Code CLI 2.1.351 -> 2.1.352 ([changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)).
 - Playwright MCP 0.0.87 -> 0.0.88: fixes for isolated contexts after a tab crash, the file access check for dangling symlinks and request history, which now keeps at most 1,000 requests per tab. No tools added or removed ([release notes](https://github.com/microsoft/playwright-mcp/releases/tag/v0.0.88)).
+- Claude Code CLI 2.1.352 -> 2.1.353: fixes, among them for `claude -p` returning an empty result after a switch to a fallback model and for made-up tool calls when all tools are turned off; skills from MCP servers are now generally available ([changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)).
+- Home Assistant CLI 6.1.1 -> 6.2.0: `sae` is offered for `ha network update` Wi-Fi authentication, and backup freeze and thaw use the container operation timeout ([release notes](https://github.com/home-assistant/cli/releases/tag/6.2.0)).
+- hass-mcp 0.6.3 -> 0.6.4: an entity search that ends in a device kind ("porch light") and finds nothing is retried without that word, in that domain. No tools added or removed; its Python dependencies are updated with it ([release notes](https://github.com/voska/hass-mcp/releases/tag/v0.6.4)).
 
 ## [1.65.2] — 2026-12-17
 
