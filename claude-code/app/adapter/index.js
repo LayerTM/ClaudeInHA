@@ -86,9 +86,13 @@ module.exports = {
             headers: { Authorization: `Bearer ${accessToken}`, 'anthropic-beta': 'oauth-2025-04-20' },
             signal: AbortSignal.timeout(10000),
           });
-          if (!resp.ok) return null;
-          const body = await resp.json();
-          if (!body || !Array.isArray(body.limits)) return null;
+          // A thrown message is the reason the core logs, so it never quotes the answer.
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const body = await resp.json().catch((err) => {
+            // The parser's own message quotes the text it could not read.
+            throw err instanceof SyntaxError ? new Error('the answer is not valid JSON') : err;
+          });
+          if (!body || !Array.isArray(body.limits)) throw new Error('the answer has no limits list');
           return body.limits.map(limitEntry);
         },
       };
