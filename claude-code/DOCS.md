@@ -333,8 +333,8 @@ answered from the web. A web answer is a separate kind of run:
 
 ### Camera questions
 
-The integration reads cameras only with its *camera vision* option on, and only
-cameras you have exposed to Assist. A request can name the camera to answer from;
+The integration reads cameras only with its *Let Claude look at cameras* option
+on, and only cameras you have exposed to Assist. A request can name the camera to answer from;
 `chat_model_camera` applies to such a request. Where the integration and this app
 let Claude decide for itself whether to look, the integration lists the cameras
 it may look at, Claude takes at most 3 snapshots per question, and the chat (or
