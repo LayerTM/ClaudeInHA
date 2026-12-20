@@ -21,6 +21,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const { createPromptApp } = require('../server/prompt/server');
+const adapter = require('../adapter');
 
 const TOKEN = 'account-limits-test-token-000000000000';
 
@@ -351,4 +352,26 @@ test('the endpoint is behind the same bearer auth as the rest', async () => {
     assert.equal((await srv.get({ auth: false })).status, 401);
     assert.equal(calls.length, 0, 'an unauthorized request never reaches upstream');
   } finally { srv.close(); }
+});
+
+test('the adapter says why the limits are unavailable, and quotes nothing', async () => {
+  const secret = 'SECRET-value-in-the-answer';
+  const source = adapter.prompt.limitsSource({ apiKey: '', oauthToken: TOKEN, homeDir: '' });
+  const cases = [
+    [jsonResponse({ error: secret }, 401), 'HTTP 401'],
+    [jsonResponse({ error: secret }, 500), 'HTTP 500'],
+    [jsonResponse(null), 'the answer has no limits list'],
+    [jsonResponse({ limits: secret }), 'the answer has no limits list'],
+    [new Response(secret), 'the answer is not valid JSON'],
+  ];
+  for (const [response, message] of cases) {
+    await assert.rejects(source.read(async () => response), { message });
+  }
+});
+
+test('a timeout while reading the body is not reported as a bad answer', async () => {
+  const source = adapter.prompt.limitsSource({ apiKey: '', oauthToken: TOKEN, homeDir: '' });
+  const timeout = new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+  const response = { ok: true, json: async () => { throw timeout; } };
+  await assert.rejects(source.read(async () => response), (err) => err === timeout);
 });

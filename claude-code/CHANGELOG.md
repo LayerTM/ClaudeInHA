@@ -4,6 +4,7 @@
 
 ### Fixed
 - The health check and the morning briefing now ask Claude with no tools and no MCP servers. Until now this background question, which includes names from your home, could use Claude Code's built-in tools that need no approval, anything your settings already allow, and your MCP servers.
+- When the account limits cannot be read, the reason (the HTTP status, or what was wrong with the answer, never its content) is now passed to the add-on log instead of being dropped.
 
 ### Changed
 - Claude Code CLI 2.1.351 -> 2.1.352 ([changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)).
