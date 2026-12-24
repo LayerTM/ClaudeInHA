@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [1.66.0] — 2026-12-24
 
 ### Security
 - `ws` 8.23.4 (was 8.23.3, [release notes](https://github.com/websockets/ws/releases/tag/8.23.4)), used by the console's terminal socket and by the prompt server's connections to Home Assistant, fixes two denial-of-service flaws a connected peer could trigger: [GHSA-8862-65x6-997w](https://github.com/websockets/ws/security/advisories/GHSA-8862-65x6-997w) (compressed messages; it applies to the Home Assistant connections only) and [GHSA-25qv-j4h4-x525](https://github.com/websockets/ws/security/advisories/GHSA-25qv-j4h4-x525) (a frame sent in very many tiny pieces).
