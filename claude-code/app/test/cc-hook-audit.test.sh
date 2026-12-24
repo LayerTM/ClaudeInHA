@@ -127,7 +127,7 @@ for t in get_dashboard_config list_dashboards list_view_sections list_dashboard_
          get_entity list_entities search_entities_tool get_history get_statistics \
          get_error_log system_overview domain_summary_tool \
          list_automation_traces get_automation_trace get_automation_config \
-         get_script_config; do
+         get_script_config render_template; do
     check "read is not logged: ${t}" "$(logged "$(mcp hass-mcp "${t}" '{}')")" 0
 done
 

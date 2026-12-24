@@ -2,7 +2,14 @@
 
 ## Unreleased
 
+### Security
+- `ws` 8.23.4 (was 8.23.3, [release notes](https://github.com/websockets/ws/releases/tag/8.23.4)), used by the console's terminal socket and by the prompt server's connections to Home Assistant, fixes two denial-of-service flaws a connected peer could trigger: [GHSA-8862-65x6-997w](https://github.com/websockets/ws/security/advisories/GHSA-8862-65x6-997w) (compressed messages; it applies to the Home Assistant connections only) and [GHSA-25qv-j4h4-x525](https://github.com/websockets/ws/security/advisories/GHSA-25qv-j4h4-x525) (a frame sent in very many tiny pieces).
+
+### Added
+- A `read` of `POST /api/prompt` can list the cameras Claude may look at (`cameras`, each with its name and area). Claude then decides, in any language, whether the question needs a picture; it can take at most three in a request, only from the listed cameras, and each look is recorded. Sending one camera as `image_entity` works as before.
+
 ### Fixed
+- A camera that answers with an animated picture no longer leaves its frames behind in the work folder; the first frame is read, scaled down like any other picture.
 - The health check and the morning briefing now ask Claude with no tools and no MCP servers. Until now this background question, which includes names from your home, could use Claude Code's built-in tools that need no approval, anything your settings already allow, and your MCP servers.
 - When the account limits cannot be read, the reason (the HTTP status, or what was wrong with the answer, never its content) is now passed to the add-on log instead of being dropped.
 
@@ -15,6 +22,7 @@
 - Claude Code CLI 2.1.353 -> 2.1.358. From 2.1.354 the default Opus and Sonnet models move to version 5.6 on most plans, and they start at medium effort; a `model` you set in the options is kept ([changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)).
 - hass-mcp 0.6.4 -> 0.8.1 adds five tools for the console that only read: `list_automation_traces`, `get_automation_trace`, `get_automation_config`, `get_script_config` and `render_template`. With an administrator's `ha_token` Claude can now read your automations and scripts, their recent runs and the result of a template. Configurations and traces have passwords, tokens and webhook IDs masked unless Claude asks for the raw values. Chats from Assist and automations do not get these tools ([changelog](https://github.com/voska/hass-mcp/blob/master/CHANGELOG.md)).
 - Debian packages come from the 2026-12-24 snapshot (was 2026-12-17).
+- ha-agent-core 0.17.3 -> 0.18.0: the camera list and the fixes above, and `playwright-core` 1.66.1 for the dashboard screenshot helper ([release notes](https://github.com/LayerTM/ha-agent-core/releases/tag/v0.18.0)).
 
 ## [1.65.2] — 2026-12-17
 
