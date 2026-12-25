@@ -179,7 +179,7 @@ test('/api/status answers with exactly the recorded set of fields', async () => 
       engine_version: '9.9.9',
       request_fields: [
         'prompt', 'mode', 'conversation_id', 'intents', 'confirmation', 'image_entity', 'stream', 'language',
-        'surface', 'edit_automation', 'memory', 'web',
+        'surface', 'edit_automation', 'memory', 'web', 'cameras',
       ],
       model: 'm',
       prompt_max_bytes: 8 * 1024,

@@ -12,7 +12,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # SOURCE_DATE_EPOCH (passed by the build script, derived from it) makes pip write
 # hash-checked .pyc files and lets the exporter clamp file times.
 # upstream: debian-snapshot
-ARG DEBIAN_SNAPSHOT=20261217T032359Z
+ARG DEBIAN_SNAPSHOT=20261224T083628Z
 ARG SOURCE_DATE_EPOCH
 # npm writes no debug logs into layers; node keeps no compile cache in /tmp.
 ARG npm_config_logs_max=0
@@ -145,14 +145,14 @@ ARG NODE_DISABLE_COMPILE_CACHE=1
 # documented home, it belongs here: it would let a bump verify that a new version
 # is authentic, where a recorded checksum can only hold it to what was seen.
 # upstream: claude-code CLAUDE_DOWNLOAD_BASE latest
-ARG CLAUDE_CODE_VERSION=2.1.353
+ARG CLAUDE_CODE_VERSION=2.1.358
 # From <version>/manifest.json: .platforms["linux-x64"].checksum and
 # .platforms["linux-arm64"].checksum. A version bump moves these two with it;
 # forgetting stops the build at the checksum rather than at a user's next start.
 # upstream: claude-code-sha256 linux-x64
-ARG CLAUDE_CODE_SHA256_AMD64=6c8bbf41f69362e84ab62bfc261cd6d191de8c8c004fe4c4a93774e4c08df399
+ARG CLAUDE_CODE_SHA256_AMD64=b4867406bbf4053e627d466a46dde08b509962e4f0cd240deefc08ed440617d5
 # upstream: claude-code-sha256 linux-arm64
-ARG CLAUDE_CODE_SHA256_ARM64=c0a351036fc325af165946ea617f801764388bfa24adf211f778fcbcefb5b75c
+ARG CLAUDE_CODE_SHA256_ARM64=8e28298e689f84b8fbe66f09ecf9acade601a50383a2bf4631bb33dd1c21c401
 ARG CLAUDE_DOWNLOAD_BASE=https://downloads.claude.ai/claude-code-releases
 # Every fallible step carries its own message. In a single `A && B && C || D`
 # chain the `||` binds to the WHOLE chain, so the first failure jumps straight to
