@@ -698,9 +698,9 @@ h11==0.16.0 \
     # via
     #   httpcore
     #   uvicorn
-hass-mcp==0.12.0 \
-    --hash=sha256:3a89f4a15f66fe260ca3d088491e63e8296042130b4f32042942972f70f0300c \
-    --hash=sha256:466d687d34611a6eb0549796663dac34baf4858a1636f1db56a8c7bc6c8e0301
+hass-mcp==0.12.1 \
+    --hash=sha256:28e393820ac6f57ea4a84a94e5615d5a4646872b99cb4e2c2c5777c0222ba9d8 \
+    --hash=sha256:c624818e86de8b14b4464bac23b8f06abe4b9d8c9680e685a0409caace11b194
     # via -r requirements.in
 homeassistant-cli==1.0.1 \
     --hash=sha256:b4d226d58841451759fdf00d714c44394d67d1c9ce0a230efacfc8c8953bf9e0 \
