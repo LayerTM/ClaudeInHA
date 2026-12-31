@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.66.2] — 2026-12-31
+
+### Security
+- Typed secrets (tokens, passwords, API keys, alarm and lock codes) in a command or in a tool's arguments are now masked in the audit log (`ha-audit`), which only the add-on's own user can read. A secret passed without a name that marks it is not recognised.
+
+### Fixed
+- A safety backup that fails no longer counts as made: the next risky change tries again, and Claude is told that there is no new restore point and why.
+- Service calls made through any Home Assistant address, or with `hass-cli`, are now recorded in the audit log.
+
+### Changed
+- hass-mcp 0.8.2 -> 0.12.1 ([releases](https://github.com/voska/hass-mcp/releases)), same tools: toggling a cover is now refused (open or close it instead); entity and automation listings and summaries no longer stop silently at 100 entries; times with a UTC offset are converted correctly; Home Assistant errors are reported instead of empty lists; a list or search `limit` of zero or less is now refused; the error log's integration filter also finds the integration's submodules and custom integrations.
+- The console font (`@fontsource/jetbrains-mono` 6.0.2) adds the Vietnamese letters; `Ă` is now drawn with the browser's fallback font. `iconv-lite` 0.7.4 and `get-intrinsic` 1.3.2.
+- Debian packages from the 2026-12-31 snapshot.
+
 ## [1.66.0] — 2026-12-24
 
 ### Security
