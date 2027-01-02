@@ -3,7 +3,7 @@ ARG BUILD_FROM
 # tag's multi-architecture index, so a rebuilt tag cannot change the image. It is
 # a pin of its own because build.yaml's build_from accepts a tag only.
 # upstream: image-digest hassio-addons/addon-debian-base ghcr.io/hassio-addons/debian-base
-ARG BUILD_FROM_SHA256=d33ea7a92d8d59a654658eb6d1ec9a312f09e80448417f55a494182707393339
+ARG BUILD_FROM_SHA256=d77044029ed08e5d62d9f6b081d6a537edf61d2a431905305fdc0548df85ae1b
 FROM ${BUILD_FROM}@sha256:${BUILD_FROM_SHA256} AS base
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -346,6 +346,27 @@ RUN chmod +x /etc/s6-overlay/s6-rc.d/claude-code/run \
              /usr/local/bin/ha-backup \
              /usr/local/bin/ha-audit \
              /usr/local/bin/ha-usage
+
+# /usr/local/bin comes first on PATH, so an entry point of ours with the name of
+# a system command (a Python package's `test` launcher, say) would replace that
+# command for every program that runs it by name. What the base image itself
+# ships there is its own choice (its `service` command): an entry passes only
+# while it is the same as in the base stage; one that is added or changed fails.
+RUN --mount=type=bind,from=base,target=/tmp/base-image \
+    PATH=/usr/sbin:/usr/bin:/sbin:/bin; shadowed=""; \
+    for f in /usr/local/bin/* /usr/local/sbin/*; do \
+        [ -e "${f}" ] || [ -L "${f}" ] || continue; \
+        base="/tmp/base-image${f}"; \
+        if [ -L "${f}" ]; then \
+            [ -L "${base}" ] && [ "$(readlink "${f}")" = "$(readlink "${base}")" ] && continue; \
+        else \
+            [ ! -L "${base}" ] && cmp -s "${f}" "${base}" && continue; \
+        fi; \
+        for d in /usr/sbin /usr/bin /sbin /bin; do \
+            if [ -e "${d}/${f##*/}" ]; then shadowed="${shadowed} ${f} (${d}/${f##*/})"; break; fi; \
+        done; \
+    done; \
+    [ -z "${shadowed}" ] || { echo "Shadows a system command:${shadowed}" >&2; exit 1; }
 
 # Surface console health to the Supervisor. Hits the loopback health endpoint
 # (allowed by the console's IP guard); marks the add-on unhealthy if the Node

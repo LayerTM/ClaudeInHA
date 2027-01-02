@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- Base image debian-base 9.6.0 -> 9.7.0: stopping the add-on waits less, the service supervisor no longer logs each start and stop step (warnings and errors still show), and Debian's current updates are included ([release notes](https://github.com/hassio-addons/app-debian-base/releases/tag/v9.7.0)).
+- hass-mcp 0.12.1 -> 0.12.3: `homeassistant.toggle` is refused for a cover named under `target`, `toggle`/`turn_on`/`turn_off` refuse target data they cannot honour, and more kinds of secrets are redacted ([releases](https://github.com/voska/hass-mcp/releases)).
+
 ## [1.66.2] — 2026-12-31
 
 ### Security
